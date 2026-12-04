@@ -15,9 +15,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-	title: "Translator Recipe | Agora Conversational AI",
+	title: "Event Observability | Agora Conversational AI",
 	description:
-		"Recipe: real-time speech translation — speak the source language, hear the target.",
+		"Monitor a voice agent with real-time state, metrics, transcript, and error events.",
 	icons: {
 		icon: [
 			{ url: "/favicon.ico" },
