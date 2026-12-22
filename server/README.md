@@ -7,11 +7,13 @@ Next.js `/api/*` rewrite proxy (port 8000).
 ## What this service does
 
 Starts a simple conversational AI agent using only Agora-managed vendors — **zero-key** —
-and enables the three flags that drive the web event surface:
+through the V3 Platform API (`agora-agents==3.0.0b1`). No event flags are
+needed: on V3 the RTM data channel, metrics and error messages are always on for
+RTC sessions, so the web event surface gets:
 
-- `data_channel = "rtm"` — routes all events over RTM to the browser
-- `enable_metrics = True` — emits per-stage latency (STT, LLM, TTS)
-- `enable_error_message = True` — surfaces agent and message errors over RTM
+- agent state and transcript updates over RTM
+- per-stage latency metrics (STT, LLM, TTS)
+- agent and message errors
 
 **Pipeline:** `DeepgramSTT(nova-3, en)` → `OpenAI` (Agora-managed, keyless) → `MiniMaxTTS`
 
@@ -51,6 +53,12 @@ Optional:
 - `GET /get_config` — token + channel/UID config
 - `POST /startAgent` — start an agent session
 - `POST /stopAgent` — stop an agent session
+
+`/get_config` returns a one-hour RTC + RTM client token (it cannot call the
+Conversational AI REST API). `/get_config` and `/startAgent` return `400` for a
+channel name over 64 UTF-8 bytes or a UID above 2147483647 (V3 limits).
+`/startAgent` still accepts a legacy `parameters.output_audio_codec` field and
+ignores it.
 
 The repo-root `bun run verify:local:fastapi` exercises these routes through the
 Next proxy using a fake agent (`scripts/run_fake_server.py`), so no live Agora
