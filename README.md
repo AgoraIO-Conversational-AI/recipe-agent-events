@@ -11,6 +11,8 @@ and transcript turns — rendered in a live **EventTimeline** alongside an annot
 transcript panel. Fully **zero-key** — OpenAI is Agora-managed
 (no `OPENAI_API_KEY` required unless you bring your own account).
 
+> Looking for the V2 engine version? See the `v2` branch.
+
 **Pipeline:** `DeepgramSTT(nova-3, en)` → `OpenAI` (managed, keyless) → `MiniMaxTTS`
 
 **Event surface (RTM):**
@@ -107,8 +109,7 @@ Browser (localhost:3000)
   ▼
 Next.js  ──rewrite──▶  Agent backend  (server/, localhost:8000)
                           │  starts agent session (managed OpenAI vendor)
-                          │  flags: enable_rtm=true, enable_metrics=true,
-                          │         enable_error_message=true
+                          │  (V3: RTM events, metrics, errors always on)
                           ▼
                        Agora ConvoAI Cloud
                           │  Deepgram STT (managed, en)
@@ -127,8 +128,9 @@ No separate `llm/` service. See [ARCHITECTURE.md](./ARCHITECTURE.md).
   error, turn events; reverse-chronological, capped at 50) and an **annotated
   transcript** that shows the current agent state in the header.
 - A **FastAPI** agent backend (:8000) that owns Agora token generation and the
-  agent session lifecycle. The backend has no special event logic — it simply
-  enables the built-in flags (`enable_rtm`, `enable_metrics`, `enable_error_message`).
+  agent session lifecycle. The backend has no special event logic and sets no
+  event flags — on the V3 Platform API the RTM data channel, metrics and error
+  messages are always on for RTC sessions.
 - **Managed keyless OpenAI** — Agora-managed, no `OPENAI_API_KEY` required.
 - **Zero-key** setup — the full pipeline runs with no LLM API key by default.
 
@@ -136,8 +138,8 @@ No separate `llm/` service. See [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 1. The browser calls `/api/get_config`; the backend mints an Agora token.
 2. The browser joins the RTC channel, then calls `/api/startAgent`; the backend
-   starts the agent with `data_channel="rtm"`, `enable_metrics=True`, and
-   `enable_error_message=True`.
+   starts the agent through the V3 Platform API, where RTM events, metrics and
+   error messages are always on.
 3. The agent speaks with the user. Agora emits RTM events for every state change,
    per-stage metric, transcript turn, and error.
 4. The web client's `AgoraVoiceAI` SDK receives these events and appends a
@@ -157,7 +159,7 @@ No separate `llm/` service. See [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 | Problem | Fix |
 | --- | --- |
-| No events appear in the timeline | Ensure `enable_rtm`, `enable_metrics`, `enable_error_message` are set (they are, by default in this recipe). |
+| No events appear in the timeline | No backend flags are needed (RTM events, metrics and errors are always on in V3). Check that the browser joined RTM with the token from `/api/get_config` and that the agent started successfully. |
 | Local calls fail under a global proxy (Clash, etc.) | Configure your proxy to send `127.0.0.1`, `localhost`, and RFC-1918 ranges DIRECT. |
 
 ## More Docs

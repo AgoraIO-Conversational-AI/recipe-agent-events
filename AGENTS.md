@@ -7,8 +7,9 @@ For coding agents working in `recipe-agent-events`. This repository is the
 
 - **`server/`** — Python FastAPI agent backend (:8000). Owns Agora token
   generation and agent session lifecycle. Uses the managed `OpenAI` vendor
-  (Agora-managed, keyless) with a simple system prompt. SDK: `agora-agents>=2.3.0`
-  (`import agora_agent`).
+  (Agora-managed, keyless) with simple agent `instructions`. SDK:
+  `agora-agents==3.0.0b1` (`import agora_agent`), which calls the V3 Platform
+  API (`https://agents.api.agora.io`).
 - **`web/`** — Next.js 16 / React 19 / TypeScript frontend (:3000). The
   net-new work is here: `EventTimeline` and the annotated transcript.
 - Auth: Token007 from `AGORA_APP_ID` + `AGORA_APP_CERTIFICATE`.
@@ -18,14 +19,15 @@ For coding agents working in `recipe-agent-events`. This repository is the
 
 `DeepgramSTT(nova-3, en)` → `OpenAI` (Agora-managed, keyless) → `MiniMaxTTS`
 
-## Event flags (backend)
+## Event surface (backend)
 
-The agent is started with:
+No event flags are needed. On the V3 Platform API the RTM data channel, metrics
+and error messages are always on for RTC sessions, so agent state, per-stage
+metrics, errors and transcripts reach the browser over RTM by default.
+
+The session is started with:
 - `audio_scenario = "chorus"` — web client → ultra-low-latency chorus profile
-- `data_channel = "rtm"` — routes all events over RTM
-- `enable_metrics = True` — per-stage latency metrics
-- `enable_error_message = True` — agent + message errors
-- `advanced_features = {"enable_rtm": True}`
+- `idle_timeout = 30`, `max_duration = 3600` (one-hour hard stop)
 
 The web client uses `AgoraVoiceAI` to subscribe and surfaces events as
 `TimelineEvent` objects in `EventTimeline`.

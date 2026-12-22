@@ -6,7 +6,8 @@ Agora-managed (keyless) — no separate LLM service is needed.
 
 The net-new work in this recipe is entirely in the web layer: a unified
 `EventTimeline` component and an annotated transcript. The backend has no special
-logic — it only enables the three built-in event flags.
+logic — on the V3 Platform API the RTM data channel, metrics and error messages
+are always on for RTC sessions, so no event flags are needed.
 
 ## Request flow
 
@@ -19,10 +20,9 @@ Next.js  (rewrites /api/* → AGENT_BACKEND_URL)
   ▼
 Agent backend (server/, :8000)
   │  builds session with:
-  │    OpenAI(model=OPENAI_MODEL, system_messages=[friendly assistant])
-  │    parameters: data_channel=rtm, enable_metrics=true,
-  │                enable_error_message=true
-  │    advanced_features: enable_rtm=true
+  │    Agent(instructions=friendly assistant, greeting=AGENT_GREETING)
+  │    OpenAI(model=OPENAI_MODEL)
+  │    audio_scenario=chorus (RTM events, metrics, errors always on in V3)
   ▼
 Agora ConvoAI Cloud
   │  user speech → Deepgram STT (managed, nova-3, en)
